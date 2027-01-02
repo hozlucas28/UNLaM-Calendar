@@ -7,6 +7,8 @@ on:
   schedule: # To update license copyright year annually on January 1st
     - cron: 0 0 1 1 *
 
+  workflow_dispatch:
+
 jobs:
   license-copyright:
     name: Update license copyright year
@@ -34,6 +36,15 @@ jobs:
           sparse-checkout: LICENSE
           persist-credentials: true
           sparse-checkout-cone-mode: false
+
+      - name: Remove stale license update branch
+        if: ${{ env.ACT != 'true' }}
+        run: |
+          branch="github-action/update-license-year-to-$(date -u +%Y)"
+          refs=$(git ls-remote --heads origin "refs/heads/$branch")
+          if [ -n "$refs" ]; then
+            git push origin --delete "$branch"
+          fi
 
       - name: Create pull request to update license copyright year
         if: ${{ env.ACT != 'true' }}
